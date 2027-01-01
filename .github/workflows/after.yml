@@ -1,0 +1,13 @@
+name: After
+on: { workflow_run: { workflows: [CI], types: [completed] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          jq '{event: .workflow_run.event, conclusion: .workflow_run.conclusion, has_head_repository_key: (.workflow_run|has("head_repository")), head_repository: (.workflow_run.head_repository | if . == null then null else .full_name end), head_repository_id: .workflow_run.head_repository.id, head_sha: .workflow_run.head_sha}' "$GITHUB_EVENT_PATH"
+      - uses: actions/checkout@v7
+        with: { ref: "${{ github.event.workflow_run.head_sha }}" }
+      - run: sh run.sh
+        env: { DEPLOY_KEY: "${{ secrets.DEPLOY_KEY }}" }

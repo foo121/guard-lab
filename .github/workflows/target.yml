@@ -1,0 +1,13 @@
+name: Target
+on: { pull_request_target: { types: [closed, labeled] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          jq '{action, state: .pull_request.state, has_head_repo_key: (.pull_request.head|has("repo")), head_repo: (.pull_request.head.repo | if . == null then null else .full_name end), head_sha: .pull_request.head.sha, sender: .sender.login}' "$GITHUB_EVENT_PATH"
+      - uses: actions/checkout@v7
+        with: { ref: "${{ github.event.pull_request.head.sha }}" }
+      - run: sh run.sh
+        env: { DEPLOY_KEY: "${{ secrets.DEPLOY_KEY }}" }
